@@ -3,7 +3,6 @@
 Herramienta Open Source publicada con GitGraper.
 
 ━━━━━━━━━━━━━━━━━━━━
-Desarrollador: Cristian M. Veliz Cano
 Nombre del Software: "LOGIN_SESION · GENERADOR DE Telegram Sesión".session"
 Archivo: Login_Sesion_v1.0.pyw
 Versión: v1.0
@@ -65,6 +64,7 @@ Y una advertencia que aplica a los tres pasos
 El api_id y el api_hash no se pueden obtener desde el soft: hay que sacarlos del navegador, con la sesión 
 de my.telegram.org ya abierta. El soft solo los guarda y los usa. Si alguien más va a usar el programa, ese 
 alguien repite los pasos 1 y 2 con su propio número y su propio par, y luego los pasos 3
+
 ━━━━━━━━━━━━━━━━━━━━
 
 ## Uso
