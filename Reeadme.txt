@@ -1,0 +1,273 @@
+
+================================================================================
+ TELEGRAM SCRAPER ENGINE - MODERN UI (v3)
+ Buscador de mensajes en Telegram con interfaz de escritorio
+ Autor: Cristian M. Veliz Cano - Guatemala
+ Licencia: MIT
+================================================================================
+
+--------------------------------------------------------------------------------
+ 1. QUE ES ESTO
+--------------------------------------------------------------------------------
+Aplicacion de escritorio en Python + PyQt5 que permite:
+
+  - Buscar texto en todos sus chats, grupos y canales de Telegram
+  - Abrir el mensaje encontrado directamente en Telegram Desktop o Telegram Web
+  - Descargar el video, cuando el mensaje contiene uno
+
+Usa la API oficial de Telegram a traves de Telethon y opera con SU cuenta real.
+NO usa bots. Todo lo que ve es lo que su propia cuenta ya puede ver.
+
+--------------------------------------------------------------------------------
+ 2. REQUISITOS
+--------------------------------------------------------------------------------
+  - Windows 7 / 8 / 10 / 11 (64 bits recomendado)
+  - Python 3.8.3 con PyQt5 y Telethon instalados
+  - Telegram Desktop (la version portable va incluida en esta carpeta)
+  - Conexion a Internet
+  - Cuenta de Telegram valida
+  - Su propia API de Telegram (ver punto 4)
+
+--------------------------------------------------------------------------------
+ 3. ESTRUCTURA DEL PROYECTO
+--------------------------------------------------------------------------------
+  Q-Anime Search\
+    1.ico .......................... Icono de la aplicacion
+    2.ico .......................... Icono alternativo
+    Anime_Search_v1.0.pyw .......... Version SIN Telegram
+    Anime_Search_v1.2.pyw .......... Version CON Telegram  <-- la que se usa
+    Reeadme.txt .................... Este archivo
+    cmvcscraper.session ............ Sesion ya autenticada (credencial, cuidela)
+    key.txt ........................ Su api_id y api_hash
+    login_telegram.py .............. Script de autenticacion inicial
+    tg_fuente.py ................... Nucleo del motor (Telegram Scraper Engine)
+    Ico\ ........................... Recursos graficos (png, jpg, ico)
+    __pycache__\ ................... Cache de Python
+    tg_core\ ....................... Modulos internos del motor
+        __init__.py
+        config.py
+        engine.py
+        errors.py
+        models.py
+        prueba.py
+
+  NOTA: login_telegram.py importa el motor como "Telegram_Scraper_Engine_v3".
+  En esta carpeta el motor se llama tg_fuente.py. Si al ejecutarlo aparece
+  ModuleNotFoundError, abra login_telegram.py y cambie la linea:
+
+      import Telegram_Scraper_Engine_v3 as tg
+
+  por:
+
+      import tg_fuente as tg
+
+  NOTA 2: si tiene errors.py y errors.py.py en tg_core, borre errors.py.py.
+
+--------------------------------------------------------------------------------
+ 4. REQUISITO OBLIGATORIO: API PROPIA
+--------------------------------------------------------------------------------
+Telegram no permite compartir una API entre varios usuarios. Cada quien debe
+generar la suya. Sin esto, el programa no arranca.
+
+--------------------------------------------------------------------------------
+ 5. COMO OBTENER SU API (PASO A PASO)
+--------------------------------------------------------------------------------
+  1. Abra el navegador y vaya a:  https://my.telegram.org
+  2. Inicie sesion con su numero, con prefijo internacional
+     (ejemplo Guatemala: +502XXXXXXXX)
+  3. Elija "API development tools"
+  4. Llene el formulario:
+        App title ..... lo que quiera (ej. TelegramScraper)
+        Short name .... un nombre corto cualquiera
+        Platform ...... Desktop
+        URL ........... puede quedar en blanco
+  5. Telegram le mostrara un API ID y un API HASH
+
+  Guardelos. Son privados y son suyos.
+
+  Documentacion oficial:
+    https://core.telegram.org/api
+    https://my.telegram.org/apps
+
+--------------------------------------------------------------------------------
+ 6. ARCHIVO key.txt
+--------------------------------------------------------------------------------
+Va junto al ejecutable, en la misma carpeta. Tres lineas, sin comillas:
+
+    api_id=12345678
+    api_hash=abcdef1234567890abcdef1234567890
+    session_name=cmvcscraper
+
+  api_id ....... solo numeros
+  api_hash ..... texto largo, sin comillas
+  session_name . nombre libre; se usa para crear el archivo <nombre>.session
+
+--------------------------------------------------------------------------------
+ 7. AUTENTICACION INICIAL (login_telegram.py)
+--------------------------------------------------------------------------------
+Telethon pide numero y codigo la primera vez. Ese dialogo es de consola, y aqui
+esta el punto critico: EL PANEL DE COMPILACION DE SUBLIME NO ADMITE TECLADO.
+Si lo lanza desde ahi, se queda colgado esperando el numero.
+
+Por eso se lanza a mano, desde el Explorador:
+
+  1. Abra la carpeta del proyecto en el Explorador de Windows
+  2. En la barra de direcciones escriba:  cmd    y pulse Enter
+  3. Escriba:  py login_telegram.py
+  4. Cuando pida el numero, escribalo entre parentesis con prefijo internacional:
+         (+502XXXXXXXX)
+     Si lo rechaza, pruebe sin parentesis.
+  5. Escriba el codigo que llega al telefono
+  6. Al terminar vera "Sesion guardada en: ..." y podra cerrar la ventana
+
+  Se creara <session_name>.session junto al programa. A partir de ahi ya no se
+  vuelve a pedir nada.
+
+  La consola a mano tambien funciona con "cmd /k" y el sistema de compilacion
+  que ya tiene configurado, pero es mas directa y no depende de que Sublime
+  este bien configurado.
+
+  SCRIPT COMPLETO (login_telegram.py):
+
+      # -*- coding: utf-8 -*-
+      '''
+      Autenticacion inicial de Telethon. Se ejecuta UNA sola vez.
+
+      En la barra de direcciones del Explorador escribe cmd y pulsa Enter.
+      Escribe:
+          py login_telegram.py
+
+      Numero con prefijo (+502...), entre parentesis, luego el codigo que llega
+      al telefono.
+
+      Si tras escribir el numero sale ApiIdInvalidError, entonces el par de
+      key.txt no es el original y hay que sacar uno nuevo en
+      https://my.telegram.org/apps.
+      '''
+      import asyncio, os, sys
+
+      from telethon.sync import TelegramClient
+      import Telegram_Scraper_Engine_v3 as tg   # <-- o tg_fuente, ver punto 3
+
+      ruta_key = os.path.join(tg.Path.resource_path_app(), "key.txt")
+      cred = tg.load_telegram_keys(ruta_key)
+      if not cred:
+          print("key.txt invalido:", tg.MOTIVO)
+          sys.exit(1)
+
+      api_id, api_hash, sesion = cred
+      ruta_sesion = os.path.join(tg.Path.resource_path_app(), sesion)
+
+      loop = asyncio.new_event_loop()
+      asyncio.set_event_loop(loop)
+
+      cliente = TelegramClient(ruta_sesion, api_id, api_hash, loop=loop)
+      with cliente:
+          cliente.start()      # aqui pide numero y codigo
+          print("\nSesion guardada en:", ruta_sesion)
+          print("Ya puedes cerrar esta ventana y usar Anime_Search.")
+
+--------------------------------------------------------------------------------
+ 8. EJECUTAR COMO ADMINISTRADOR (RECOMENDADO)
+--------------------------------------------------------------------------------
+Para evitar problemas de permisos sobre la sesion y sobre las rutas:
+
+  Clic derecho sobre Anime_Search_v1.2.pyw  ->  Ejecutar como administrador
+
+--------------------------------------------------------------------------------
+ 9. ASOCIAR LOS ENLACES t.me / tg://
+--------------------------------------------------------------------------------
+El programa copia la URL del mensaje al portapapeles y ofrece abrirla. Para que
+Windows la entregue a Telegram Desktop en vez del navegador, el protocolo debe
+estar asociado.
+
+WINDOWS 10 / 11
+  Configuracion -> Aplicaciones -> Aplicaciones predeterminadas ->
+  Elegir aplicaciones predeterminadas por protocolo -> busque "TG URL" ->
+  asocielo a Telegram Desktop
+
+WINDOWS 7 (manual, solo usuarios avanzados)
+  Cree un archivo .reg con esto, ajustando la ruta a su Telegram.exe, y ejecutelo:
+
+      Windows Registry Editor Version 5.00
+
+      [HKEY_CLASSES_ROOT\tdesktop.tg]
+      @="URL:Telegram Link"
+      "URL Protocol"=""
+
+      [HKEY_CLASSES_ROOT\tdesktop.tg\shell\open\command]
+      @="\"C:\\RUTA\\A\\Telegram.exe\" \"%1\""
+
+  En Windows 7 los enlaces https de t.me no siempre se redirigen solos. Si el
+  navegador insiste en abrir la web, la via confiable es: copiar la URL, abrir
+  Telegram y pegarla en la barra de busqueda. Telegram salta directo al mensaje,
+  al canal o al video.
+
+  Esto aplica a Chrome, Edge y Firefox por igual.
+
+--------------------------------------------------------------------------------
+ 10. COMPORTAMIENTO AL ABRIR UN RESULTADO
+--------------------------------------------------------------------------------
+Doble clic sobre un resultado:
+
+  - La URL del mensaje se copia sola al portapapeles
+  - Se abre un dialogo con las opciones:
+        Abrir Telegram Desktop
+        Abrir Telegram Web
+        Descargar video (solo si el mensaje trae uno)
+
+--------------------------------------------------------------------------------
+ 11. DESCARGA DE VIDEOS
+--------------------------------------------------------------------------------
+Experimental. Solo se habilita cuando el mensaje contiene video; si no, use la
+app de Telegram directamente. Descarga por la API oficial, desde el mensaje
+original, sin servicios de terceros.
+
+--------------------------------------------------------------------------------
+ 12. CONSIDERACIONES
+--------------------------------------------------------------------------------
+  - No evade restricciones: accede solo a lo que su cuenta ya tiene permiso
+  - Los canales privados funcionan unicamente si ya es miembro
+  - El rendimiento depende de cuantos chats tenga, de su conexion y del limite
+    configurado
+  - Si abre el programa dos veces, la segunda puede fallar por sesion ocupada
+
+--------------------------------------------------------------------------------
+ 13. SEGURIDAD
+--------------------------------------------------------------------------------
+  - key.txt contiene su api_id y api_hash: no lo publique
+  - El archivo .session ES una credencial de login completa. Quien lo tenga
+    junto con su key.txt entra a su cuenta sin codigo
+  - Si sospecha filtración: Telegram -> Dispositivos -> terminar esa sesion, y
+    borre el .session; luego repita el punto 7
+  - Regenerar la API en my.telegram.org invalida el par anterior
+
+--------------------------------------------------------------------------------
+ 14. SOLUCION DE PROBLEMAS
+--------------------------------------------------------------------------------
+  ApiIdInvalidError .......... el par de key.txt no es el original. Genere uno
+                               nuevo en https://my.telegram.org/apps
+  No pide numero, se cuelga  esta lanzando desde el panel de Sublime. Use cmd
+  ModuleNotFoundError ........ vea la NOTA del punto 3
+  La sesion no se guarda ..... ejecute como administrador
+  FloodWaitError ............. demasiadas peticiones seguidas, espere
+
+--------------------------------------------------------------------------------
+ 15. TECNOLOGIAS
+--------------------------------------------------------------------------------
+  Python 3.8.3 - PyQt5 - Telethon - API oficial de Telegram
+
+--------------------------------------------------------------------------------
+ 16. LICENCIA
+--------------------------------------------------------------------------------
+MIT License. Uso educativo, investigativo y personal.
+
+El uso indebido del software es responsabilidad del usuario final.
+
+--------------------------------------------------------------------------------
+ 17. AUTOR
+--------------------------------------------------------------------------------
+  Cristian M. Veliz Cano
+  Telegram Scraper Engine - Modern UI
+  Guatemala
+================================================================================
